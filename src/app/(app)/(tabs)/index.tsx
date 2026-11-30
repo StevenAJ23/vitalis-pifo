@@ -16,6 +16,7 @@ import { gpsStore } from '../../../services/gpsIngesta';
 import * as stats from '../../../services/statsService';
 import { useActor, useApp, useDb } from '../../../state/app';
 import { useStore } from '../../../state/store';
+import { ES_ESCRITORIO } from '../../../state/escritorio';
 import { colores, espacio, radio, tipo, useResponsive } from '../../../theme';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -78,8 +79,14 @@ export default function Inicio() {
   return (
     <Pantalla refrescar={<RefreshControl refreshing={cargando && !!datos} onRefresh={recargar} />}>
       <View style={estilos.hero}>
-        <Text style={estilos.heroSaludo}>{saludo}, {actor.nombre.split(' ')[0]}</Text>
+        <Text style={estilos.heroSaludo}>{ES_ESCRITORIO ? `${saludo} · Escritorio` : `${saludo}, ${actor.nombre.split(' ')[0]}`}</Text>
         <Text style={estilos.heroFecha}>{fecha.charAt(0).toUpperCase() + fecha.slice(1)}</Text>
+        {ES_ESCRITORIO && !campanaActiva ? (
+          <View style={estilos.heroCampana}>
+            <Flag size={16} color="#FFFFFF" />
+            <Text style={estilos.heroCampanaNombre}>Todas las campañas importadas</Text>
+          </View>
+        ) : null}
         {campanaActiva ? (
           <Pressable onPress={() => router.push('/campanas')} style={estilos.heroCampana} accessibilityRole="button" accessibilityLabel="Cambiar campaña">
             <Flag size={16} color="#FFFFFF" />
@@ -101,7 +108,7 @@ export default function Inicio() {
         ) : null}
       </View>
 
-      {!campanaActiva ? (
+      {!campanaActiva && !ES_ESCRITORIO ? (
         <Tarjeta>
           <Vacio
             icono={Flag}

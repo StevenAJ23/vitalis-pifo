@@ -7,6 +7,7 @@ import { exigir } from '../../../security/permissions';
 import { mensajeError } from '../../../services/contexto';
 import { depurar } from '../../../services/rutaService';
 import { cambiarAjuste, useActor, useApp, useDb } from '../../../state/app';
+import { letraPorDefecto, letraValida, registrarLocal } from '../../../repositories/dispositivos';
 import { espacio, tipo } from '../../../theme';
 
 export default function ConfigGeneral() {
@@ -17,6 +18,21 @@ export default function ConfigGeneral() {
   const [inact, setInact] = useState(ajustes.inactividad_min);
   const [retencion, setRetencion] = useState(ajustes.retencion_gps_dias);
   const [url, setUrl] = useState(ajustes.mapa_url);
+  const [letra, setLetra] = useState(ajustes.dispositivo_letra || letraPorDefecto(ajustes.dispositivo_id));
+  const [nombreTel, setNombreTel] = useState(ajustes.dispositivo_nombre);
+  const letraOk = letraValida(letra);
+  const guardarTelefono = () =>
+    ejecutar(async () => {
+      try {
+        exigir(actor.rol, 'seguridad.gestionar');
+        await cambiarAjuste('dispositivo_letra', letra, actor.id);
+        await cambiarAjuste('dispositivo_nombre', nombreTel.trim(), actor.id);
+        await registrarLocal(db);
+        notificar('Datos del teléfono guardados');
+      } catch (e) {
+        avisar('Error', mensajeError(e), 'error');
+      }
+    });
 
   const guardar = (clave: Parameters<typeof cambiarAjuste>[0], valor: string, msg = 'Ajuste guardado.') =>
     ejecutar(async () => {
@@ -36,6 +52,21 @@ export default function ConfigGeneral() {
   return (
     <Pantalla>
       <Stack.Screen options={{ title: 'Preferencias generales' }} />
+      <Tarjeta>
+        <Seccion titulo="Este teléfono">
+          <Campo
+            etiqueta="Letra del teléfono"
+            value={letra}
+            onChangeText={(t) => setLetra(t.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 1))}
+            autoCapitalize="characters"
+            maxLength={1}
+            error={letraOk ? undefined : 'Una letra de la A a la Z'}
+            ayuda={`Use una letra distinta en cada teléfono de la brigada. Los códigos nuevos quedan así: P-TOGL-${letraOk ? letra : 'A'}001.`}
+          />
+          <Campo etiqueta="Nombre del teléfono (opcional)" value={nombreTel} onChangeText={setNombreTel} maxLength={40} placeholder="Ej. Celular de Francisco" ayuda="Aparece como origen de los registros al consolidar." />
+          <Boton titulo="Guardar datos del teléfono" compacto variante="secundario" deshabilitado={!letraOk} onPress={guardarTelefono} />
+        </Seccion>
+      </Tarjeta>
       <Tarjeta>
         <Seccion titulo="Sesión y pantalla">
           <Campo etiqueta="Bloqueo por inactividad" value={inact} onChangeText={setInact} keyboardType="number-pad" unidad="min" error={inactValida ? undefined : '1–30 minutos'} ayuda="Recomendado ≤ 5 min en campo. Requisito para datos reales: ≤ 10 min." />

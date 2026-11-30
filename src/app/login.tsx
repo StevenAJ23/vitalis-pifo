@@ -12,9 +12,15 @@ import { cambiarClave, ErrorAutenticacion, aActor, iniciarSesion, iniciarSesionB
 import { mensajeAccesoRapido, mensajeError } from '../services/contexto';
 import { iniciarSesionEnStore, useApp, useDb, usuarioBiometrico } from '../state/app';
 import { guardarAjuste } from '../repositories/ajustes';
+import { AccesoEscritorio } from '../components/AccesoEscritorio';
+import { ES_ESCRITORIO } from '../state/escritorio';
 import { colores, espacio, tipo } from '../theme';
 
 export default function Login() {
+  return ES_ESCRITORIO ? <AccesoEscritorio /> : <LoginMovil />;
+}
+
+function LoginMovil() {
   const db = useDb();
   const app = useApp();
   const [usuario, setUsuario] = useState(app.ajustes.ultimo_usuario);

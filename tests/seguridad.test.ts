@@ -280,3 +280,47 @@ async function leerAjusteModo(db: Parameters<typeof guardarAjuste>[0]) {
   const r = await db.get<{ valor: string }>("SELECT valor FROM ajustes WHERE clave = 'modo_datos'");
   return r?.valor;
 }
+
+describe('Consolidación de varios teléfonos', () => {
+  it('importa respaldos de dos celulares sin repetir códigos y registra el origen de cada uno', async () => {
+    const dispositivos = jest.requireActual('../src/repositories/dispositivos') as typeof import('../src/repositories/dispositivos');
+    const telefono = async (letra: string, dispositivoId: string, nombre: string) => {
+      const { db } = await crearDbPrueba();
+      await guardarAjuste(db, 'dispositivo_id', dispositivoId);
+      await guardarAjuste(db, 'dispositivo_letra', letra);
+      await guardarAjuste(db, 'dispositivo_nombre', nombre);
+      const admin = await conAdmin(db);
+      const campId = await campanas.crear(db, admin, { nombre: 'Campaña', sector: 'Pifo', inicio: '2026-11-15', fin: '', descripcion: '', responsable: 'Resp', estado: 'ACTIVA' });
+      await sintetico.generar(db, admin, campId, 3);
+      const { sobre } = await backup.crearRespaldo(db, admin, 'ClaveRespaldo2026');
+      return JSON.stringify(sobre);
+    };
+    const a = await telefono('A', 'aaaa0000-0000-4000-8000-000000000001', 'Celular de Ana');
+    const b = await telefono('B', 'bbbb0000-0000-4000-8000-000000000002', 'Celular de Beto');
+
+    const { db } = await crearDbPrueba();
+    const consulta: Actor = { id: 'web-consulta', nombre: 'Consulta', rol: 'CONSULTA', codigo_operador: 'WEB' };
+    await db.run("INSERT INTO usuarios (id, usuario, nombre, rol, codigo_operador, activo, creado_at, actualizado_at) VALUES ('web-consulta','escritorio','Consulta','ANALISTA','WEB',0,0,0)");
+    const r = await backup.importarVarios(db, consulta, [
+      { nombre: 'a.vpbak', texto: a, frase: 'ClaveRespaldo2026' },
+      { nombre: 'b.vpbak', texto: b, frase: 'ClaveRespaldo2026', etiqueta: 'Teléfono de Beto' },
+      { nombre: 'malo.vpbak', texto: b, frase: 'ClaveIncorrecta99' },
+    ]);
+    expect(r.map((x) => x.ok)).toEqual([true, true, false]);
+    const codigos = (await db.all<{ codigo: string }>('SELECT codigo FROM pacientes')).map((x) => x.codigo);
+    expect(codigos).toHaveLength(6);
+    expect(new Set(codigos).size).toBe(6);
+    expect(codigos.filter((c) => /-A\d{3}$/.test(c))).toHaveLength(3);
+    expect(codigos.filter((c) => /-B\d{3}$/.test(c))).toHaveLength(3);
+    const lista = await dispositivos.listarConConteos(db);
+    const porLetra = Object.fromEntries(lista.map((d) => [d.letra, d]));
+    expect(porLetra.A.nombre).toBe('Celular de Ana');
+    expect(porLetra.B.nombre).toBe('Teléfono de Beto');
+    expect(porLetra.A.pacientes).toBe(3);
+    expect(porLetra.B.atenciones).toBe(3);
+    // La consulta de escritorio puede ver fichas pero no registrar
+    const p = await db.get<{ id: string }>('SELECT id FROM pacientes LIMIT 1');
+    await expect(pacientes.obtenerFicha(db, consulta, p!.id)).resolves.toBeTruthy();
+    await expect(pacientes.crear(db, consulta, { ...PACIENTE_FORM_VACIO, nombres: 'X', apellidos: 'Y', edad: '3', sector: 'Pifo' })).rejects.toBeInstanceOf(AccesoDenegadoError);
+  });
+});

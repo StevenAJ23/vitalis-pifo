@@ -215,6 +215,20 @@ export const MIGRACIONES: Migracion[] = [
     descripcion: 'Inicio de sesión biométrico (hash del token protegido por huella/rostro)',
     sql: ['ALTER TABLE usuarios ADD COLUMN biometria_hash TEXT'],
   },
+  {
+    version: 3,
+    descripcion: 'Origen por teléfono (consolidación de varios dispositivos)',
+    sql: [
+      'ALTER TABLE pacientes ADD COLUMN dispositivo_id TEXT',
+      'ALTER TABLE atenciones ADD COLUMN dispositivo_id TEXT',
+      `CREATE TABLE dispositivos (
+        id TEXT PRIMARY KEY,
+        letra TEXT NOT NULL,
+        nombre TEXT,
+        ultimo_respaldo INTEGER
+      )`,
+    ],
+  },
 ];
 
 export const VERSION_ESQUEMA = MIGRACIONES[MIGRACIONES.length - 1].version;

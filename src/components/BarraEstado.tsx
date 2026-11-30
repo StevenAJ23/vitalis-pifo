@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { Download, FlaskConical, Navigation, Pause, TriangleAlert } from 'lucide-react-native';
+import { Download, FlaskConical, Monitor, Navigation, Pause, TriangleAlert } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatearDistancia, formatearDuracion } from '../domain/stats';
 import { gpsStore } from '../services/gpsIngesta';
 import { actualizacionStore, ofrecerDescarga } from '../state/actualizacion';
+import { ES_ESCRITORIO } from '../state/escritorio';
 import { appStore, sesionStore } from '../state/app';
 import { puede } from '../security/permissions';
 import { useStore } from '../state/store';
@@ -44,7 +45,15 @@ export function BarraEstado() {
           </Text>
         </Pressable>
       ) : null}
-      {app.ajustes.modo_datos === 'SINTETICO' ? (
+      {ES_ESCRITORIO && sesion.usuario ? (
+        <View style={[estilos.banda, { backgroundColor: colores.infoSuave }]}>
+          <Monitor size={14} color={colores.info} />
+          <Text style={[estilos.texto, { color: colores.info }]} numberOfLines={1}>
+            Escritorio · datos solo en la memoria de este navegador (se borran al cerrar)
+          </Text>
+        </View>
+      ) : null}
+      {app.ajustes.modo_datos === 'SINTETICO' && !ES_ESCRITORIO ? (
         <Pressable
           onPress={() => (puede(sesion.usuario?.rol, 'seguridad.gestionar') ? router.push('/pasar-a-real') : undefined)}
           disabled={!puede(sesion.usuario?.rol, 'seguridad.gestionar')}

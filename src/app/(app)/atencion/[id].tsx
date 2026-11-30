@@ -8,6 +8,8 @@ import { formatearImc } from '../../../domain/imc';
 import { fechaHora } from '../../../domain/time';
 import { detectarAtipicos } from '../../../domain/vitals';
 import { puede } from '../../../security/permissions';
+import * as dispositivosRepo from '../../../repositories/dispositivos';
+import { etiquetaDispositivo } from '../../../repositories/dispositivos';
 import * as atencionService from '../../../services/atencionService';
 import { mensajeError } from '../../../services/contexto';
 import { useActor, useDb } from '../../../state/app';
@@ -24,12 +26,13 @@ export default function DetalleAtencion() {
   const { datos, error, recargar } = useCarga(async () => {
     const a = await atencionService.obtener(db, actor, id);
     const versiones = await atencionService.versiones(db, actor, id);
-    return { a, versiones };
+    const origen = a.dispositivo_id ? await dispositivosRepo.porId(db, a.dispositivo_id) : null;
+    return { a, versiones, origen };
   }, [id]);
 
   if (error) return <Pantalla><ErrorVista mensaje={error} reintentar={recargar} /></Pantalla>;
   if (!datos) return <Pantalla><Cargando /></Pantalla>;
-  const { a, versiones } = datos;
+  const { a, versiones, origen } = datos;
   const atip = detectarAtipicos(a, a.imc);
 
   return (
@@ -39,6 +42,7 @@ export default function DetalleAtencion() {
         <Text style={tipo.subtitulo}>{a.paciente_nombre}</Text>
         <Text style={tipo.secundario}>{a.paciente_codigo} · {a.paciente_sector}</Text>
         <Text style={tipo.nota}>{fechaHora(a.fecha)} · {a.campana_nombre} · registró {a.usuario_nombre ?? '—'}</Text>
+        {a.dispositivo_id ? <Text style={tipo.nota}>{etiquetaDispositivo(origen)}</Text> : null}
         <Fila style={{ marginTop: 6 }}>
           {a.anulado_at ? <Insignia texto="ANULADA" tono="peligro" /> : null}
           {a.requiere_revision ? <Insignia texto={a.revisado_at ? 'Revisada' : 'Pendiente de revisión'} tono={a.revisado_at ? 'exito' : 'aviso'} /> : null}

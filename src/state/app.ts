@@ -5,6 +5,8 @@ import { uuid } from '../platform/runtime';
 import { AJUSTES_DEFECTO, guardarAjuste, leerTodos, type ClaveAjuste } from '../repositories/ajustes';
 import { auditar } from '../repositories/auditoria';
 import { existeClaveBd } from '../security/keyStore';
+import { Platform } from 'react-native';
+import { registrarLocal } from '../repositories/dispositivos';
 import { aActor, requiereConfiguracionInicial } from '../services/authService';
 import * as campanaService from '../services/campanaService';
 import type { Actor } from '../services/contexto';
@@ -37,6 +39,7 @@ export async function iniciarApp(): Promise<void> {
   try {
     const { db, cifrado } = await abrirBaseDatos();
     let ajustes = await leerTodos(db);
+    if (Platform.OS !== 'web' && ajustes.dispositivo_id) await registrarLocal(db).catch(() => undefined);
     if (!ajustes.dispositivo_id) {
       await guardarAjuste(db, 'dispositivo_id', uuid());
       ajustes = await leerTodos(db);
@@ -46,7 +49,7 @@ export async function iniciarApp(): Promise<void> {
       cifrado,
       claveSegura: await existeClaveBd(),
       ajustes,
-      requiereConfiguracion: await requiereConfiguracionInicial(db),
+      requiereConfiguracion: Platform.OS === 'web' ? false : await requiereConfiguracionInicial(db),
       campanaActiva: await campanaService.activa(db),
       fase: 'listo',
     });
@@ -61,7 +64,7 @@ export async function recargarAjustes(): Promise<void> {
   appStore.set({
     ajustes: await leerTodos(db),
     campanaActiva: await campanaService.activa(db),
-    requiereConfiguracion: await requiereConfiguracionInicial(db),
+    requiereConfiguracion: Platform.OS === 'web' ? false : await requiereConfiguracionInicial(db),
   });
 }
 

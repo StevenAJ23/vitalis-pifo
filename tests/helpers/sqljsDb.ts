@@ -1,37 +1,11 @@
-import initSqlJs, { type Database } from 'sql.js';
+import initSqlJs from 'sql.js';
 import path from 'node:path';
-import { DbSerializada, type Db, type MotorSql, type SqlValue } from '../../src/db/types';
+import { DbSerializada, type Db } from '../../src/db/types';
+import { MotorSqlJs } from '../../src/db/sqljsMotor';
 import { migrar } from '../../src/db/migrations';
 import { guardarAjuste } from '../../src/repositories/ajustes';
 import { crearAdminInicial, aActor } from '../../src/services/authService';
 import type { Actor } from '../../src/services/contexto';
-
-class MotorSqlJs implements MotorSql {
-  constructor(readonly db: Database) {}
-  async run(sql: string, params: SqlValue[]) {
-    this.db.run(sql, params);
-    const changes = this.db.getRowsModified();
-    const id = this.db.exec('SELECT last_insert_rowid() AS id');
-    return { changes, lastInsertRowId: Number(id[0]?.values[0]?.[0] ?? 0) };
-  }
-  async all<T>(sql: string, params: SqlValue[]) {
-    const st = this.db.prepare(sql);
-    try {
-      st.bind(params);
-      const out: T[] = [];
-      while (st.step()) out.push(st.getAsObject() as T);
-      return out;
-    } finally {
-      st.free();
-    }
-  }
-  async get<T>(sql: string, params: SqlValue[]) {
-    return (await this.all<T>(sql, params))[0] ?? null;
-  }
-  async exec(sql: string) {
-    this.db.exec(sql);
-  }
-}
 
 let SQL: Awaited<ReturnType<typeof initSqlJs>> | null = null;
 
@@ -46,6 +20,7 @@ export async function crearDbPrueba(): Promise<{ db: Db; motor: MotorSqlJs; expo
   const db = new DbSerializada(motor);
   await migrar(db);
   await guardarAjuste(db, 'dispositivo_id', 'abcd1234-0000-4000-8000-000000000000');
+  await guardarAjuste(db, 'dispositivo_letra', 'A');
   return { db, motor, exportar: () => nativa.export() };
 }
 

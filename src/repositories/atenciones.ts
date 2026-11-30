@@ -39,15 +39,15 @@ function valores(d: DatosClinicos): SqlValue[] {
 
 export async function insertar(
   db: Db,
-  a: { id: string; pacienteId: string; campanaId: string; usuarioId: string; fecha: number; ts: number },
+  a: { id: string; pacienteId: string; campanaId: string; usuarioId: string; fecha: number; ts: number; dispositivoId?: string | null },
   d: DatosClinicos,
 ) {
   await db.run(
     `INSERT INTO atenciones (id, paciente_id, campana_id, usuario_id, fecha,
        sistolica, diastolica, frecuencia, temperatura, spo2, peso, talla_cm, imc, oido_i, oido_d, observaciones,
-       seguimiento, cita_at, requiere_revision, creado_at, actualizado_at)
-     VALUES (?,?,?,?,?, ?,?,?,?,?,?,?,?,?,?,?, ?,?,?, ?,?)`,
-    [a.id, a.pacienteId, a.campanaId, a.usuarioId, a.fecha, ...valores(d), a.ts, a.ts],
+       seguimiento, cita_at, requiere_revision, creado_at, actualizado_at, dispositivo_id)
+     VALUES (?,?,?,?,?, ?,?,?,?,?,?,?,?,?,?,?, ?,?,?, ?,?,?)`,
+    [a.id, a.pacienteId, a.campanaId, a.usuarioId, a.fecha, ...valores(d), a.ts, a.ts, a.dispositivoId ?? null],
   );
 }
 

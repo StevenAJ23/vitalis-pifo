@@ -337,6 +337,30 @@ export const MANUAL: SeccionManual[] = [
     ],
   },
   {
+    id: 'escritorio',
+    titulo: 'Versión de escritorio (computadora)',
+    resumen: 'Juntar y analizar los datos de todos los celulares',
+    icono: 'estadisticas',
+    para: 'Coordinación, personal médico y analistas',
+    bloques: [
+      {
+        pasos: [
+          'En cada celular: Ajustes › Respaldos cifrados › "Crear respaldo" y luego "Compartir" para pasar el archivo .vpbak a la computadora.',
+          'En la computadora abra la página de Vitalis Pifo (escritorio) en Chrome o Edge.',
+          'Toque "Elegir archivos .vpbak", seleccione los respaldos de todos los celulares y escriba la clave.',
+          'Verá en una sola vista pacientes, atenciones, recorridos y estadísticas de todos los teléfonos. Puede exportar CSV y GeoJSON.',
+        ],
+        puntos: [
+          'Los datos se abren solo en la memoria del navegador: se borran al cerrar, recargar o tras unos minutos sin uso. No se envían a ningún servidor.',
+          'Cada registro muestra su teléfono de origen (ej. "Teléfono A · Celular de Francisco"). Vea Ajustes › Teléfonos de origen.',
+          'La versión de escritorio es solo para consultar: los registros se hacen en el celular.',
+          'Para que los códigos no se repitan entre celulares, cada teléfono debe tener una letra distinta (Ajustes › Preferencias generales › Este teléfono).',
+        ],
+        consejo: 'En Chrome o Edge puede "Instalar" la página (ícono en la barra de direcciones) para abrirla como una app de escritorio.',
+      },
+    ],
+  },
+  {
     id: 'actualizar',
     titulo: 'Actualizar la app',
     resumen: 'Instalar versiones nuevas',

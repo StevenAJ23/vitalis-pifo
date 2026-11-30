@@ -48,6 +48,7 @@ export function useResponsive() {
     ancho: width,
     tablet,
     columnasKpi: width >= 1000 ? 4 : width >= 700 ? 3 : 2,
-    anchoMax: tablet ? 980 : width,
+    escritorio: width >= 1024,
+    anchoMax: width >= 1280 ? 1180 : tablet ? 980 : width,
   };
 }

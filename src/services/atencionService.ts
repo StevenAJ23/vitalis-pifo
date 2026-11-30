@@ -10,6 +10,7 @@ import * as campanas from '../repositories/campanas';
 import * as evalRepo from '../repositories/evaluacion';
 import * as pacientes from '../repositories/pacientes';
 import * as rutasRepo from '../repositories/rutas';
+import { leerAjuste } from '../repositories/ajustes';
 import { aDatosClinicos, medicionesDe, type AtencionForm } from '../schemas/atencion';
 import { exigir, puede } from '../security/permissions';
 import { ErrorNegocio, type Actor } from './contexto';
@@ -57,7 +58,8 @@ export async function registrar(
       const camp = await campanas.porId(tx, p.campanaId);
       if (!camp) throw new ErrorNegocio('La campaña no existe.');
       if (camp.estado !== 'ACTIVA') throw new ErrorNegocio('La campaña no está activa. Actívela antes de registrar atenciones.');
-      await repo.insertar(tx, { id, pacienteId: p.pacienteId, campanaId: p.campanaId, usuarioId: actor.id, fecha: fin, ts: fin }, datos);
+      const dispositivoId = (await leerAjuste(tx, 'dispositivo_id')) || null;
+      await repo.insertar(tx, { id, pacienteId: p.pacienteId, campanaId: p.campanaId, usuarioId: actor.id, fecha: fin, ts: fin, dispositivoId }, datos);
       await evalRepo.insertar(tx, {
         id: uuid(), codigo, atencion_id: id, campana_id: p.campanaId, metodo: 'DIGITAL', operador: actor.codigo_operador,
         inicio: p.medicion.inicioMs, fin, duracion_s: Math.round(duracionS * 10) / 10,

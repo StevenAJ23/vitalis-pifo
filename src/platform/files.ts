@@ -99,3 +99,15 @@ export function espacioLibreBytes(): number | null {
     return null;
   }
 }
+
+/** Selección de varios respaldos a la vez (consolidación). Devuelve [] si se cancela. */
+export async function elegirVariosArchivosTexto(): Promise<{ nombre: string; contenido: string }[]> {
+  const r = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: true });
+  if (r.canceled || !r.assets?.length) return [];
+  const out: { nombre: string; contenido: string }[] = [];
+  for (const a of r.assets) {
+    if (a.size != null && a.size > 200 * 1024 * 1024) throw new Error(`El archivo ${a.name} es demasiado grande.`);
+    out.push({ nombre: a.name, contenido: await new File(a.uri).text() });
+  }
+  return out;
+}

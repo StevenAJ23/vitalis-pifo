@@ -5,6 +5,19 @@ Registro **offline** de pacientes y signos vitales para la campaña médica comu
 > Fuente de requisitos: `../Documentacion/Vitalis_Pifo_Especificacion_Movil_GPS.pdf` (v0.2).
 > Decisiones técnicas: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) · Manual: [docs/MANUAL_USUARIO.md](docs/MANUAL_USUARIO.md) · Informe: [docs/INFORME_FINAL.md](docs/INFORME_FINAL.md)
 
+## Versión de escritorio (web)
+
+👉 **https://stevenaj23.github.io/vitalis-pifo/**
+
+La misma app compilada para navegador (Chrome/Edge; se puede instalar como app de escritorio). Sirve para **consolidar y analizar**: se abren los respaldos cifrados (.vpbak) de varios celulares con su clave y se ven juntos pacientes, atenciones, recorridos y estadísticas, con el teléfono de origen de cada registro.
+
+- La base de datos vive **solo en memoria** (SQLite/sql.js): se borra al cerrar, recargar o tras la inactividad configurada. No se envía nada a ningún servidor.
+- Rol **Consulta de escritorio**: ve fichas, historial, estadísticas y exporta; no registra ni modifica (el registro se hace en el celular).
+- Botón *Ver demostración* con datos ficticios para presentaciones.
+- Se publica automáticamente con GitHub Actions (`.github/workflows/escritorio-pages.yml`) en cada push a `main`. Local: `npx expo export -p web`.
+
+Módulos específicos del navegador: `*.web.ts` (base en memoria, archivos por descarga, sin almacén seguro/huella/GPS en segundo plano).
+
 ## Stack
 
 | Capa | Tecnología |

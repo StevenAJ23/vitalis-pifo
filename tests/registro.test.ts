@@ -33,20 +33,20 @@ describe('Pacientes (checklist §08)', () => {
   it('crea, busca por nombre/código y detecta duplicados sin fusionar', async () => {
     const { db, admin } = await preparar();
     const p = await pacientes.crear(db, admin, PAC);
-    expect(p.codigo).toMatch(/^P-TOGL-0001$/);
+    expect(p.codigo).toMatch(/^P-TOGL-A001$/);
     expect(p.nombres).toBe('Ana Lucía');
     expect(p.canal_preferido).toBe('NINGUNO');
     expect(p.consentimiento_contacto).toBe(false);
 
     expect((await pacientes.buscar(db, admin, 'lucia')).map((x) => x.id)).toEqual([p.id]);
-    expect((await pacientes.buscar(db, admin, 'p-togl-0001')).map((x) => x.id)).toEqual([p.id]);
+    expect((await pacientes.buscar(db, admin, 'p-togl-a001')).map((x) => x.id)).toEqual([p.id]);
     expect(await pacientes.buscar(db, admin, "' OR 1=1 --")).toHaveLength(0);
 
     const dup = await pacientes.posiblesDuplicados(db, admin, { ...PAC, nombres: 'Ana Lucia', apellidos: 'Ficticio Quishpe', edad: '35' });
     expect(dup).toHaveLength(1);
     // Se puede crear igualmente (decisión del operador); no se fusiona.
     const p2 = await pacientes.crear(db, admin, { ...PAC, edad: '35' });
-    expect(p2.codigo).toBe('P-TOGL-0002');
+    expect(p2.codigo).toBe('P-TOGL-A002');
   });
 
   it('registra consentimiento de contacto independiente', async () => {
@@ -179,7 +179,7 @@ describe('Ajustes de campo (piloto 15/11)', () => {
     const a = await pacientes.crear(db, admin, { ...PAC, sector: 'Palugo' });
     const b = await pacientes.crear(db, admin, { ...PAC, nombres: 'Otra', sector: 'La Toglla' });
     const c = await pacientes.crear(db, admin, { ...PAC, nombres: 'Tercera', sector: 'Palugo' });
-    expect([a.codigo, b.codigo, c.codigo]).toEqual(['P-PALU-0001', 'P-TOGL-0001', 'P-PALU-0002']);
+    expect([a.codigo, b.codigo, c.codigo]).toEqual(['P-PALU-A001', 'P-TOGL-A001', 'P-PALU-A002']);
   });
 
   it('un operador corrige solo sus propias atenciones', async () => {

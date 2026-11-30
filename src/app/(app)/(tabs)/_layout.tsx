@@ -4,17 +4,22 @@ import { gpsStore } from '../../../services/gpsIngesta';
 import { puede } from '../../../security/permissions';
 import { useSesion } from '../../../state/app';
 import { useStore } from '../../../state/store';
-import { colores } from '../../../theme';
+import { colores, useResponsive } from '../../../theme';
 
 export default function TabsLayout() {
   const rol = useSesion().usuario?.rol;
   const gps = useStore(gpsStore);
+  const { escritorio } = useResponsive();
   return (
     <Tabs
       screenOptions={{
+        // Escritorio / tableta horizontal: menú lateral con etiquetas; teléfono: pestañas abajo.
+        tabBarPosition: escritorio ? 'left' : 'bottom',
+        tabBarVariant: escritorio ? 'material' : 'uikit',
+        tabBarLabelPosition: escritorio ? 'below-icon' : undefined,
         tabBarActiveTintColor: colores.primario,
         tabBarInactiveTintColor: colores.textoTenue,
-        tabBarStyle: { minHeight: 60, paddingTop: 4 },
+        tabBarStyle: escritorio ? { minWidth: 96, paddingTop: 12, backgroundColor: colores.superficie } : { minHeight: 60, paddingTop: 4 },
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         headerStyle: { backgroundColor: colores.superficie },
         headerTitleStyle: { color: colores.texto, fontWeight: '700' },

@@ -1,0 +1,53 @@
+# Versión de escritorio (web) en GitHub Pages: https://stevenaj23.github.io/vitalis-pifo/
+# En cada push a main: verifica tipos y pruebas, exporta la web con Expo y la publica.
+name: Escritorio (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npx tsc --noEmit
+      - name: Pruebas
+        run: npx jest
+      - name: Exportar versión web
+        run: npx expo export --platform web
+        env:
+          CI: '1'
+      - name: Preparar para Pages (rutas de la app y carpetas con "_")
+        run: |
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v4

@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
-import { BookOpen, ChevronRight, Database, Download, FileText, Flag, KeyRound, LogOut, Navigation, ScrollText, Settings, ShieldCheck, Users } from 'lucide-react-native';
+import { BookOpen, ChevronRight, Database, Smartphone, Download, FileText, Flag, KeyRound, LogOut, Navigation, ScrollText, Settings, ShieldCheck, Users } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAccion } from '../../../components/hooks';
 import { Boton, Insignia, Interruptor, Pantalla, Seccion, Tarjeta, avisar, confirmar } from '../../../components/ui';
@@ -10,6 +10,7 @@ import * as biometria from '../../../security/biometria';
 import { activarBiometria, desactivarBiometria } from '../../../services/authService';
 import { useEffect, useState } from 'react';
 import { actualizacionStore, ofrecerDescarga } from '../../../state/actualizacion';
+import { ES_ESCRITORIO, terminarSesionEscritorio } from '../../../state/escritorio';
 import { mensajeAccesoRapido, mensajeError } from '../../../services/contexto';
 import { VERSION_ESQUEMA } from '../../../db/migrations';
 import { auditar } from '../../../repositories/auditoria';
@@ -87,6 +88,43 @@ export default function Ajustes() {
     cerrarSesionEnStore();
   };
 
+
+  if (ES_ESCRITORIO) {
+    return (
+      <Pantalla>
+        <Tarjeta>
+          <Text style={tipo.subtitulo}>Sesión de escritorio</Text>
+          <Text style={[tipo.secundario, { marginTop: 4 }]}>
+            Los datos de los respaldos abiertos están solo en la memoria de este navegador. Se borran al cerrar la pestaña, al recargar o tras {app.ajustes.inactividad_min} minutos sin uso.
+          </Text>
+        </Tarjeta>
+        <Seccion titulo="Datos">
+          <Tarjeta style={{ padding: 0 }}>
+            <Opcion icono={Database} titulo="Agregar más respaldos" detalle="Juntar respaldos de otros celulares" ruta="/importar" />
+            <Opcion icono={Smartphone} titulo="Teléfonos de origen" detalle="Qué registros viene de cada celular" ruta="/dispositivos" />
+          </Tarjeta>
+        </Seccion>
+        <Seccion titulo="Ayuda">
+          <Tarjeta style={{ padding: 0 }}>
+            <Opcion icono={BookOpen} titulo="Manual de usuario" detalle="Guía paso a paso para el equipo" ruta="/manual" />
+            <Opcion icono={FileText} titulo="Aviso de privacidad" detalle={`Versión ${app.ajustes.aviso_version} · LOPDP Ecuador`} ruta="/privacidad" />
+          </Tarjeta>
+        </Seccion>
+        <Boton
+          titulo="Cerrar y borrar los datos de la memoria"
+          icono={LogOut}
+          variante="peligro"
+          onPress={async () => {
+            if (await confirmar('Cerrar sesión', 'Se borrarán de este navegador todos los datos abiertos. Los respaldos originales no se modifican.', { textoOk: 'Cerrar', destructivo: true })) {
+              terminarSesionEscritorio();
+            }
+          }}
+        />
+        <Text style={[tipo.nota, { textAlign: 'center', marginTop: espacio.lg }]}>Vitalis Pifo {Constants.expoConfig?.version ?? ''} · versión de escritorio</Text>
+      </Pantalla>
+    );
+  }
+
   return (
     <Pantalla>
       {app.ajustes.modo_datos === 'SINTETICO' && p('seguridad.gestionar') ? (
@@ -131,7 +169,8 @@ export default function Ajustes() {
         <Seccion titulo="Administración y seguridad">
           <Tarjeta style={{ padding: 0 }}>
             {p('seguridad.gestionar') ? <Opcion icono={ShieldCheck} titulo="Seguridad y modo de datos" detalle={app.ajustes.modo_datos === 'REAL' ? 'Datos reales habilitados' : 'Modo de prueba (datos ficticios)'} ruta="/seguridad" /> : null}
-            {p('respaldo.gestionar') ? <Opcion icono={Database} titulo="Respaldos cifrados" ruta="/respaldo" /> : null}
+            {p('respaldo.gestionar') ? <Opcion icono={Database} titulo="Respaldos cifrados" detalle="Crear, verificar y consolidar respaldos" ruta="/respaldo" /> : null}
+            {p('respaldo.gestionar') ? <Opcion icono={Smartphone} titulo="Teléfonos de origen" detalle="Letra y datos de cada celular" ruta="/dispositivos" /> : null}
             {p('usuarios.gestionar') ? <Opcion icono={Users} titulo="Usuarios y roles" ruta="/usuarios" /> : null}
             {p('auditoria.ver') ? <Opcion icono={ScrollText} titulo="Auditoría" ruta="/auditoria" /> : null}
             {p('seguridad.gestionar') ? <Opcion icono={Settings} titulo="Preferencias generales" detalle={`Bloqueo tras ${app.ajustes.inactividad_min} min de inactividad`} ruta="/config/general" /> : null}

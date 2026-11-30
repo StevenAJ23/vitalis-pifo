@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { Database, FolderOpen, Share2, ShieldCheck, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -173,6 +173,12 @@ export default function Respaldo() {
           <View style={{ height: espacio.md }} />
           <Segmentado etiqueta="Modo de restauración" valor={modo} onCambio={setModo} opciones={[{ valor: 'FUSIONAR', texto: 'Fusionar por UUID' }, { valor: 'REEMPLAZAR', texto: 'Reemplazar todo' }]} />
           <Boton titulo="Restaurar" variante="peligro" onPress={restaurar} deshabilitado={!archivo || !fraseRest || ocupado} />
+        </Tarjeta>
+      </Seccion>
+      <Seccion titulo="3. Consolidar respaldos de otros teléfonos">
+        <Tarjeta>
+          <Text style={[tipo.secundario, { marginBottom: espacio.sm }]}>Junte en este teléfono los datos de otros celulares de la brigada (fusiona por paciente, sin duplicar) y vea de qué teléfono viene cada registro.</Text>
+          <Boton titulo="Consolidar varios respaldos" variante="secundario" onPress={() => router.push('/importar')} />
         </Tarjeta>
       </Seccion>
       {resultado ? <Aviso tono="info" texto={resultado} /> : null}

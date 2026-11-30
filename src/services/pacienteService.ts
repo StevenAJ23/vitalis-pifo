@@ -1,6 +1,7 @@
 import type { Db } from '../db/types';
 import { evaluarDuplicados, type PosibleDuplicado } from '../domain/duplicates';
 import { codigoZona } from '../domain/text';
+import { letraLocal } from '../repositories/dispositivos';
 import type { Paciente } from '../domain/types';
 import { now, uuid } from '../platform/runtime';
 import { auditar } from '../repositories/auditoria';
@@ -13,14 +14,16 @@ import { ErrorNegocio, type Actor } from './contexto';
 export type CandidatoDuplicado = PosibleDuplicado<Paciente & { cedula: string | null }>;
 
 /**
- * Código interno legible: P-<ZONA>-<número> (p. ej. P-TOGL-0007), con numeración por zona.
- * Si el código ya existiera (p. ej. tras fusionar respaldos de otro teléfono) se usa el siguiente número libre.
+ * Código interno legible: P-<ZONA>-<letra del teléfono><número> (p. ej. P-TOGL-A007).
+ * La letra distingue a cada teléfono, así los códigos no se repiten al consolidar varios dispositivos.
+ * Si el código ya existiera (p. ej. tras fusionar respaldos) se usa el siguiente número libre.
  */
 async function generarCodigo(db: Db, sector: string): Promise<string> {
   const zona = codigoZona(sector);
+  const letra = await letraLocal(db);
   for (let intento = 0; intento < 1000; intento++) {
-    const n = await siguienteSecuencia(db, `paciente_${zona}`);
-    const codigo = `P-${zona}-${String(n).padStart(4, '0')}`;
+    const n = await siguienteSecuencia(db, `paciente_${zona}_${letra}`);
+    const codigo = `P-${zona}-${letra}${String(n).padStart(3, '0')}`;
     const existe = await db.get<{ id: string }>('SELECT id FROM pacientes WHERE codigo = ?', [codigo]);
     if (!existe) return codigo;
   }
@@ -54,7 +57,7 @@ export async function crear(db: Db, actor: Actor, f: PacienteForm): Promise<Paci
   const id = uuid();
   await db.transaction(async (tx) => {
     const codigo = await generarCodigo(tx, datos.sector);
-    await repo.insertar(tx, id, codigo, datos, actor.id, ts);
+    await repo.insertar(tx, id, codigo, datos, actor.id, ts, (await leerAjuste(tx, 'dispositivo_id')) || null);
     if (f.consentimiento_contacto) {
       await repo.registrarConsentimiento(tx, { id: uuid(), pacienteId: id, canal: datos.canal_preferido, otorgado: true, versionAviso, usuarioId: actor.id, ts });
     }

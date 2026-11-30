@@ -23,6 +23,7 @@ export type Permiso =
   | 'exportar.metricas'
   | 'exportar.geojson'
   | 'respaldo.gestionar'
+  | 'respaldo.importar'
   | 'usuarios.gestionar'
   | 'auditoria.ver'
   | 'seguridad.gestionar'
@@ -33,7 +34,7 @@ const TODOS: Permiso[] = [
   'atencion.crear', 'atencion.ver', 'atencion.corregir', 'atencion.corregir_propia', 'atencion.revisar', 'atencion.anular',
   'historial.ver', 'campana.gestionar', 'campana.seleccionar', 'ruta.capturar', 'ruta.ver',
   'estadisticas.ver', 'estadisticas.clinicas', 'evaluacion.gestionar', 'exportar.metricas', 'exportar.geojson',
-  'respaldo.gestionar', 'usuarios.gestionar', 'auditoria.ver', 'seguridad.gestionar', 'datos.sinteticos',
+  'respaldo.gestionar', 'respaldo.importar', 'usuarios.gestionar', 'auditoria.ver', 'seguridad.gestionar', 'datos.sinteticos',
 ];
 
 /**
@@ -56,6 +57,11 @@ export const MATRIZ_ROLES: Record<Rol, ReadonlySet<Permiso>> = {
     'ruta.capturar', 'ruta.ver', 'estadisticas.ver', 'evaluacion.gestionar',
   ]),
   ANALISTA: new Set<Permiso>(['estadisticas.ver', 'evaluacion.gestionar', 'exportar.metricas']),
+  // Versión de escritorio (navegador): solo consulta y consolidación de respaldos importados; no registra ni modifica.
+  CONSULTA: new Set<Permiso>([
+    'paciente.buscar', 'paciente.ver_ficha', 'atencion.ver', 'historial.ver', 'campana.seleccionar', 'ruta.ver',
+    'estadisticas.ver', 'estadisticas.clinicas', 'exportar.metricas', 'exportar.geojson', 'respaldo.importar',
+  ]),
 };
 
 export const NOMBRE_ROL: Record<Rol, string> = {
@@ -63,6 +69,7 @@ export const NOMBRE_ROL: Record<Rol, string> = {
   MEDICO: 'Personal médico',
   OPERADOR: 'Operador de registro',
   ANALISTA: 'Analista académico',
+  CONSULTA: 'Consulta de escritorio',
 };
 
 export function puede(rol: Rol | null | undefined, permiso: Permiso): boolean {

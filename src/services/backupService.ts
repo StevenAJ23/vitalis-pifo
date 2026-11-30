@@ -2,18 +2,21 @@ import type { Db, SqlValue } from '../db/types';
 import { TABLAS_DATOS, VERSION_ESQUEMA } from '../db/migrations';
 import { now } from '../platform/runtime';
 import { guardarAjuste, leerAjuste } from '../repositories/ajustes';
+import { letraLocal, registrar as registrarDispositivo } from '../repositories/dispositivos';
 import { auditar } from '../repositories/auditoria';
 import { cifrarRespaldo, descifrarRespaldo, parsearSobre, validarFraseRespaldo, type SobreCifrado } from '../security/backupCrypto';
 import { exigir } from '../security/permissions';
 import { ErrorNegocio, type Actor } from './contexto';
 
 /** Tablas incluidas en el respaldo clínico + GPS. Las credenciales NUNCA se incluyen. */
-const TABLAS_RESPALDO = ['usuarios', 'campanas', 'pacientes', 'consentimientos', 'atenciones', 'atenciones_versiones',
+const TABLAS_RESPALDO = ['dispositivos', 'usuarios', 'campanas', 'pacientes', 'consentimientos', 'atenciones', 'atenciones_versiones',
   'evaluacion', 'evaluacion_sesion', 'rutas', 'ruta_puntos', 'ruta_paradas', 'ruta_eventos', 'auditoria', 'secuencias'] as const;
 type TablaRespaldo = (typeof TABLAS_RESPALDO)[number];
 
 export interface ContenidoRespaldo {
   esquema: number;
+  /** Teléfono que generó el respaldo (para consolidar y mostrar el origen de cada registro). */
+  dispositivo?: { id: string; letra: string; nombre: string | null };
   tablas: Partial<Record<TablaRespaldo, Record<string, SqlValue>[]>>;
 }
 
@@ -29,7 +32,9 @@ export async function volcar(db: Db): Promise<ContenidoRespaldo> {
       tablas[t] = filas;
     }
   }
-  return { esquema: VERSION_ESQUEMA, tablas };
+  const id = await leerAjuste(db, 'dispositivo_id');
+  const dispositivo = id ? { id, letra: await letraLocal(db), nombre: (await leerAjuste(db, 'dispositivo_nombre')) || null } : undefined;
+  return { esquema: VERSION_ESQUEMA, dispositivo, tablas };
 }
 
 export function conteos(c: ContenidoRespaldo): Record<string, number> {
@@ -85,9 +90,9 @@ async function columnasDe(db: Db, tabla: string): Promise<Set<string>> {
  * credenciales se conservan); FUSIONAR inserta solo UUID inexistentes (consolidación entre dispositivos).
  * Solo se insertan columnas existentes en el esquema actual (lista blanca vía PRAGMA table_info).
  */
-export async function restaurar(db: Db, actor: Actor, texto: string, frase: string, modo: ModoRestauracion) {
+export async function restaurar(db: Db, actor: Actor, texto: string, frase: string, modo: ModoRestauracion, nombreOrigen?: string) {
   exigir(actor.rol, 'respaldo.gestionar');
-  const { contenido } = await abrirRespaldo(texto, frase);
+  const { sobre, contenido } = await abrirRespaldo(texto, frase);
   const resultado: Record<string, number> = {};
   await db.transaction(async (tx) => {
     if (modo === 'REEMPLAZAR') {
@@ -121,10 +126,46 @@ export async function restaurar(db: Db, actor: Actor, texto: string, frase: stri
       }
       resultado[t] = n;
     }
+    const origen = contenido.dispositivo ?? (sobre.dispositivo ? { id: sobre.dispositivo, letra: '?', nombre: null } : null);
+    if (origen) {
+      await registrarDispositivo(tx, { id: origen.id, letra: origen.letra, nombre: nombreOrigen?.trim() || origen.nombre, ultimo_respaldo: sobre.creado });
+    }
     const fk = await tx.all<Record<string, unknown>>('PRAGMA foreign_key_check');
     if (fk.length > 0) throw new ErrorNegocio('El respaldo tiene referencias inconsistentes; no se aplicó ningún cambio.');
     await auditar(tx, { usuarioId: actor.id, entidad: 'respaldo', accion: 'RESPALDO_RESTAURAR', detalle: `${modo} ${JSON.stringify(resultado)}` });
   });
   await guardarAjuste(db, 'respaldo_verificado_at', String(now()));
   return resultado;
+}
+
+export interface ResultadoImportacion {
+  archivo: string;
+  ok: boolean;
+  mensaje: string;
+  dispositivo?: string;
+  registros?: Record<string, number>;
+}
+
+/**
+ * Consolidación: importa varios respaldos (uno por teléfono) fusionando por UUID. Cada archivo se procesa en su
+ * propia transacción; un error en uno no afecta a los demás.
+ */
+export async function importarVarios(
+  db: Db,
+  actor: Actor,
+  archivos: { nombre: string; texto: string; frase: string; etiqueta?: string }[],
+): Promise<ResultadoImportacion[]> {
+  exigir(actor.rol, 'respaldo.importar');
+  const out: ResultadoImportacion[] = [];
+  for (const a of archivos) {
+    try {
+      const registros = await restaurar(db, { ...actor, rol: 'ADMIN' }, a.texto, a.frase, 'FUSIONAR', a.etiqueta);
+      const sobre = parsearSobre(a.texto);
+      const d = await db.get<{ letra: string; nombre: string | null }>('SELECT letra, nombre FROM dispositivos WHERE id = ?', [sobre.dispositivo]);
+      out.push({ archivo: a.nombre, ok: true, mensaje: 'Importado', dispositivo: d ? `Teléfono ${d.letra}${d.nombre ? ' · ' + d.nombre : ''}` : undefined, registros });
+    } catch (e) {
+      out.push({ archivo: a.nombre, ok: false, mensaje: e instanceof Error && e.name !== 'Error' ? e.message : 'No se pudo abrir el respaldo.' });
+    }
+  }
+  return out;
 }

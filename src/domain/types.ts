@@ -1,6 +1,7 @@
 import type { ModoTraslado } from './gpsFilter';
 
-export type Rol = 'ADMIN' | 'MEDICO' | 'OPERADOR' | 'ANALISTA';
+/** CONSULTA: solo en la versión de escritorio (no se guarda como usuario en la base). */
+export type Rol = 'ADMIN' | 'MEDICO' | 'OPERADOR' | 'ANALISTA' | 'CONSULTA';
 export type SyncEstado = 'PENDIENTE' | 'SINCRONIZADO';
 
 export interface Usuario {
@@ -59,6 +60,7 @@ export interface Paciente {
   actualizado_at: number;
   anulado_at: number | null;
   version: number;
+  dispositivo_id?: string | null;
   /** Resumen para listados (solo lectura). */
   n_atenciones?: number;
   ultima_atencion?: number | null;
@@ -94,6 +96,7 @@ export interface Atencion {
   creado_at: number;
   actualizado_at: number;
   sync_estado: SyncEstado;
+  dispositivo_id?: string | null;
 }
 
 export interface AtencionConPaciente extends Atencion {

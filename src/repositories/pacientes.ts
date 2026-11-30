@@ -8,7 +8,7 @@ interface FilaPaciente extends Omit<Paciente, 'campos_opcionales' | 'consentimie
 }
 
 const SELECT = `SELECT p.id, p.codigo, p.nombres, p.apellidos, p.edad, p.sector, p.telefono, p.campos_opcionales,
-  p.canal_preferido, p.creado_por, p.creado_at, p.actualizado_at, p.anulado_at, p.version,
+  p.canal_preferido, p.creado_por, p.creado_at, p.actualizado_at, p.anulado_at, p.version, p.dispositivo_id,
   (SELECT c.estado FROM consentimientos c WHERE c.paciente_id = p.id AND c.finalidad = 'CONTACTO_SEGUIMIENTO'
      ORDER BY c.fecha DESC LIMIT 1) AS consentimiento_estado,
   (SELECT COUNT(*) FROM atenciones a WHERE a.paciente_id = p.id AND a.anulado_at IS NULL) AS n_atenciones,
@@ -89,14 +89,14 @@ export interface DatosPacienteBd {
   canal_preferido: Canal;
 }
 
-export async function insertar(db: Db, id: string, codigo: string, d: DatosPacienteBd, usuarioId: string, ts: number) {
+export async function insertar(db: Db, id: string, codigo: string, d: DatosPacienteBd, usuarioId: string, ts: number, dispositivoId: string | null = null) {
   await db.run(
     `INSERT INTO pacientes (id, codigo, nombres, apellidos, nombre_norm, edad, sector, telefono, campos_opcionales,
-       canal_preferido, creado_por, creado_at, actualizado_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+       canal_preferido, creado_por, creado_at, actualizado_at, dispositivo_id)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     [
       id, codigo, d.nombres, d.apellidos, normalizar(`${d.nombres} ${d.apellidos}`), d.edad, d.sector, d.telefono,
-      JSON.stringify(d.campos_opcionales), d.canal_preferido, usuarioId, ts, ts,
+      JSON.stringify(d.campos_opcionales), d.canal_preferido, usuarioId, ts, ts, dispositivoId,
     ],
   );
 }

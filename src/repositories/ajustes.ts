@@ -26,6 +26,8 @@ export const AJUSTES_DEFECTO = {
   actualizacion_consultada_at: '',
   biometria_usuario: '',
   ultimo_usuario: '',
+  dispositivo_letra: '',
+  dispositivo_nombre: '',
 };
 
 export type ClaveAjuste = keyof typeof AJUSTES_DEFECTO;

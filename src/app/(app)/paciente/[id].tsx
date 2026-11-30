@@ -9,6 +9,8 @@ import { EvolucionVitales } from '../../../components/EvolucionVitales';
 import { enmascararTelefono } from '../../../domain/text';
 import { fechaCorta, fechaHora } from '../../../domain/time';
 import { consentimientosDe } from '../../../repositories/pacientes';
+import * as dispositivosRepo from '../../../repositories/dispositivos';
+import { etiquetaDispositivo } from '../../../repositories/dispositivos';
 import { puede } from '../../../security/permissions';
 import * as atencionService from '../../../services/atencionService';
 import * as pacienteService from '../../../services/pacienteService';
@@ -25,12 +27,13 @@ export default function FichaPaciente() {
   const { datos, error, recargar } = useCarga(async () => {
     const p = await pacienteService.obtenerFicha(db, actor, id);
     const [hist, cons] = await Promise.all([atencionService.dePaciente(db, actor, id), consentimientosDe(db, id)]);
-    return { p, hist, cons };
+    const origen = p.dispositivo_id ? await dispositivosRepo.porId(db, p.dispositivo_id) : null;
+    return { p, hist, cons, origen };
   }, [id]);
 
   if (error) return <Pantalla><ErrorVista mensaje={error} reintentar={recargar} /></Pantalla>;
   if (!datos) return <Pantalla><Cargando /></Pantalla>;
-  const { p, hist, cons } = datos;
+  const { p, hist, cons, origen } = datos;
   const opc = p.campos_opcionales;
 
   return (
@@ -57,6 +60,7 @@ export default function FichaPaciente() {
           {opc.fecha_nacimiento ? <DatoFila etiqueta="Nacimiento" valor={fechaCorta(opc.fecha_nacimiento)} /> : null}
           {opc.sexo ? <DatoFila etiqueta="Sexo" valor={opc.sexo} /> : null}
           <DatoFila etiqueta="Registrado" valor={fechaHora(p.creado_at)} />
+          <DatoFila etiqueta="Origen" valor={p.dispositivo_id ? etiquetaDispositivo(origen) : 'Registro anterior a la v0.4'} />
         </View>
       </Tarjeta>
 
