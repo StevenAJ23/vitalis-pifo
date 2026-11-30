@@ -6,7 +6,7 @@ import type { MotorSql, SqlValue } from './types';
  * Al ser en memoria, nada queda escrito en disco: los datos desaparecen al cerrar o recargar.
  */
 export class MotorSqlJs implements MotorSql {
-  constructor(readonly db: Database) {}
+  constructor(public db: Database) {}
 
   async run(sql: string, params: SqlValue[]) {
     this.db.run(sql, params);

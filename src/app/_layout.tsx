@@ -15,7 +15,7 @@ import { limpiarExportes } from '../platform/files';
 import { auditar } from '../repositories/auditoria';
 import { recuperarRecorrido } from '../services/gps';
 import { comprobarActualizacionAuto } from '../state/actualizacion';
-import { ES_ESCRITORIO, terminarSesionEscritorio } from '../state/escritorio';
+import { ES_ESCRITORIO, esConsolidacion, iniciarEscritorio, terminarSesionEscritorio } from '../state/escritorio';
 import { avisar } from '../state/dialogo';
 import { Dialogos } from '../components/Dialogos';
 import {
@@ -36,8 +36,8 @@ function vigilarInactividad() {
   if (!s.usuario || s.bloqueada) return;
   const limite = Math.max(1, Number(ajustes.inactividad_min) || 5) * 60_000;
   if (msDesdeActividad() > limite) {
-    if (ES_ESCRITORIO) {
-      terminarSesionEscritorio(); // descarta la base en memoria
+    if (esConsolidacion()) {
+      terminarSesionEscritorio(); // revisión de celulares: descarta la base en memoria
       return;
     }
     bloquearSesion();
@@ -56,6 +56,7 @@ export default function RootLayout() {
 
   // Recuperación del recorrido tras reinicio (no depende de la sesión: la tarea pudo seguir en segundo plano).
   useEffect(() => {
+    if (app.fase === 'listo' && ES_ESCRITORIO) void iniciarEscritorio();
     if (app.fase !== 'listo' || ES_ESCRITORIO) return;
     void recuperarRecorrido()
       .then((r) => {
@@ -127,10 +128,6 @@ export default function RootLayout() {
         }}
       >
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.fondo } }}>
-          <Stack.Screen
-            name="manual"
-            options={{ headerShown: true, title: 'Manual de usuario', headerTintColor: colores.primario, headerStyle: { backgroundColor: colores.superficie } }}
-          />
           <Stack.Protected guard={app.requiereConfiguracion}>
             <Stack.Screen name="configuracion-inicial" />
           </Stack.Protected>
@@ -139,6 +136,14 @@ export default function RootLayout() {
           </Stack.Protected>
           <Stack.Protected guard={!app.requiereConfiguracion && conSesion}>
             <Stack.Screen name="(app)" />
+          </Stack.Protected>
+          {/* Manual: disponible con o sin sesión, pero NO durante la configuración inicial (si no, la navegación
+              podría abrirlo en lugar de la pantalla de configuración al cambiar los guardias). */}
+          <Stack.Protected guard={!app.requiereConfiguracion}>
+          <Stack.Screen
+            name="manual"
+            options={{ headerShown: true, title: 'Manual de usuario', headerTintColor: colores.primario, headerStyle: { backgroundColor: colores.superficie } }}
+          />
           </Stack.Protected>
         </Stack>
         {conSesion && sesion.bloqueada ? <PantallaBloqueo /> : null}

@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { BookOpen, Fingerprint, HeartPulse } from 'lucide-react-native';
+import { BookOpen, Fingerprint, FolderOpen, HeartPulse, Stethoscope } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccion } from '../components/hooks';
-import { Aviso, Boton, Campo, Tarjeta } from '../components/ui';
+import { Aviso, Boton, Campo, Tarjeta , Cargando } from '../components/ui';
 import { fechaHora } from '../domain/time';
 import type { Usuario } from '../domain/types';
 import * as biometria from '../security/biometria';
@@ -13,14 +13,81 @@ import { mensajeAccesoRapido, mensajeError } from '../services/contexto';
 import { iniciarSesionEnStore, useApp, useDb, usuarioBiometrico } from '../state/app';
 import { guardarAjuste } from '../repositories/ajustes';
 import { AccesoEscritorio } from '../components/AccesoEscritorio';
-import { ES_ESCRITORIO } from '../state/escritorio';
-import { colores, espacio, tipo } from '../theme';
+import { abrirConsultorio, elegirConsolidacion, elegirConsultorio, ES_ESCRITORIO, useModoEscritorio } from '../state/escritorio';
+import { useResponsive , colores, espacio, tipo } from '../theme';
+import type React from 'react';
 
 export default function Login() {
-  return ES_ESCRITORIO ? <AccesoEscritorio /> : <LoginMovil />;
+  return ES_ESCRITORIO ? <EntradaEscritorio /> : <LoginMovil />;
 }
 
-function LoginMovil() {
+/** Escritorio: consultorio (usuario y contraseña sobre la bóveda cifrada) o consolidación de respaldos. */
+function EntradaEscritorio() {
+  const modo = useModoEscritorio();
+  if (modo === 'CARGANDO') return <Cargando texto="Preparando…" />;
+  if (modo === 'CONSOLIDACION') return <AccesoEscritorio />;
+  if (modo === 'ELEGIR') return <EleccionEscritorio />;
+  return (
+    <LoginMovil
+      prepararBase={abrirConsultorio}
+      pie={<Boton titulo="Abrir respaldos de los celulares (solo consulta)" icono={FolderOpen} variante="fantasma" onPress={elegirConsolidacion} estilo={{ marginTop: espacio.sm }} />}
+    />
+  );
+}
+
+function EleccionEscritorio() {
+  const { tablet } = useResponsive();
+  const { ocupado, ejecutar } = useAccion();
+  const [error, setError] = useState<string | null>(null);
+  const opcion = (Icono: typeof Stethoscope, titulo: string, texto: string, boton: string, onPress: () => void, principal?: boolean) => (
+    <Tarjeta style={{ flex: tablet ? 1 : undefined, padding: espacio.xl }}>
+      <View style={[estilos.opIcono, { backgroundColor: principal ? colores.primario : colores.primarioSuave }]}>
+        <Icono size={26} color={principal ? '#FFFFFF' : colores.primario} />
+      </View>
+      <Text style={[tipo.titulo, { fontSize: 20 }]}>{titulo}</Text>
+      <Text style={[tipo.secundario, { marginVertical: espacio.sm, lineHeight: 21 }]}>{texto}</Text>
+      <Boton titulo={boton} variante={principal ? 'primario' : 'secundario'} onPress={onPress} cargando={ocupado && !!principal} grande />
+    </Tarjeta>
+  );
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: colores.fondo }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: espacio.lg }}>
+      <View style={{ width: '100%', maxWidth: 980, alignSelf: 'center' }}>
+        <View style={{ alignItems: 'center', marginBottom: espacio.xl }}>
+          <View style={[estilos.logo, { backgroundColor: colores.primario }]}><HeartPulse size={34} color="#FFFFFF" /></View>
+          <Text style={[tipo.titulo, { fontSize: 30 }]}>Vitalis Pifo · Escritorio</Text>
+          <Text style={tipo.secundario}>¿Cómo va a usar este computador?</Text>
+        </View>
+        <View style={{ flexDirection: tablet ? 'row' : 'column', gap: espacio.md }}>
+          {opcion(
+            Stethoscope,
+            'Consultorio',
+            'Registre pacientes y atenciones desde este computador, con usuarios y contraseñas. Los datos se guardan aquí cifrados; sin contraseña no se pueden leer. También puede juntar respaldos de los celulares.',
+            'Configurar consultorio',
+            () => ejecutar(async () => {
+              try {
+                await elegirConsultorio();
+              } catch (e) {
+                setError(e instanceof Error ? e.message : 'No se pudo configurar.');
+              }
+            }),
+            true,
+          )}
+          {opcion(
+            FolderOpen,
+            'Revisar datos de los celulares',
+            'Abra los respaldos de los celulares para ver y analizar todo junto. No se guarda nada en este computador: los datos se borran al cerrar.',
+            'Abrir respaldos',
+            elegirConsolidacion,
+          )}
+        </View>
+        {error ? <Aviso tono="peligro" texto={error} /> : null}
+        <Boton titulo="¿Cómo se usa la app?" icono={BookOpen} variante="fantasma" onPress={() => router.push('/manual')} estilo={{ marginTop: espacio.md }} />
+      </View>
+    </ScrollView>
+  );
+}
+
+function LoginMovil({ prepararBase, pie }: { prepararBase?: (usuario: string, clave: string) => Promise<void>; pie?: React.ReactNode } = {}) {
   const db = useDb();
   const app = useApp();
   const [usuario, setUsuario] = useState(app.ajustes.ultimo_usuario);
@@ -64,6 +131,15 @@ function LoginMovil() {
     ejecutar(async () => {
       setError(null);
       try {
+        if (prepararBase) {
+          try {
+            await prepararBase(usuario, clave); // escritorio: descifra la base del consultorio
+          } catch (e) {
+            setError(e instanceof Error ? e.message : 'No se pudo abrir la base del consultorio.');
+            setClave('');
+            return;
+          }
+        }
         const u = await iniciarSesion(db, usuario, clave);
         if (u.debe_cambiar_clave) {
           setPendiente(u);
@@ -134,10 +210,15 @@ function LoginMovil() {
               ) : null}
               <Boton titulo="¿Cómo se usa la app?" icono={BookOpen} variante="fantasma" onPress={() => router.push('/manual')} estilo={{ marginTop: espacio.sm }} />
               <Text style={[tipo.nota, { marginTop: espacio.md, textAlign: 'center' }]}>
-                {app.cifrado.sqlcipher ? `Base cifrada · SQLCipher ${app.cifrado.version}` : 'Atención: base sin cifrado verificado (use la compilación nativa)'}
+                {ES_ESCRITORIO
+                  ? 'Consultorio · datos cifrados en este computador (AES-256-GCM)'
+                  : app.cifrado.sqlcipher
+                    ? `Base cifrada · SQLCipher ${app.cifrado.version}`
+                    : 'Atención: base sin cifrado verificado (use la compilación nativa)'}
               </Text>
             </>
           )}
+          {pie}
         </Tarjeta>
       </ScrollView>
     </SafeAreaView>
@@ -145,6 +226,7 @@ function LoginMovil() {
 }
 
 const estilos = StyleSheet.create({
+  opIcono: { width: 54, height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: espacio.md },
   cont: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: espacio.lg },
   marca: { alignItems: 'center', marginBottom: espacio.xl },
   logo: { width: 68, height: 68, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginBottom: espacio.md },

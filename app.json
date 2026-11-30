@@ -3,7 +3,7 @@
     "name": "Vitalis Pifo",
     "slug": "vitalis-pifo-mobile",
     "scheme": "vitalispifo",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "ec.edu.puce.vitalispifo",
-      "versionCode": 13,
+      "versionCode": 14,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#0F5F59",

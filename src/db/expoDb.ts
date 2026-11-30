@@ -74,3 +74,16 @@ export async function eliminarBaseDatos(): Promise<void> {
   }
   await SQLite.deleteDatabaseAsync(NOMBRE_BD);
 }
+
+/* Solo escritorio (bóveda del consultorio); en el celular la base ya es un archivo cifrado con SQLCipher. */
+export async function cargarBytesBd(_bytes: Uint8Array): Promise<void> {
+  throw new Error('Disponible solo en la versión de escritorio.');
+}
+
+export async function exportarBytesBd(): Promise<Uint8Array> {
+  throw new Error('Disponible solo en la versión de escritorio.');
+}
+
+export function alEscribirBd(_f: () => void): () => void {
+  return () => undefined;
+}

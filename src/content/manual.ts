@@ -339,11 +339,27 @@ export const MANUAL: SeccionManual[] = [
   {
     id: 'escritorio',
     titulo: 'Versión de escritorio (computadora)',
-    resumen: 'Juntar y analizar los datos de todos los celulares',
+    resumen: 'Consultorio y revisión de los datos de los celulares',
     icono: 'estadisticas',
     para: 'Coordinación, personal médico y analistas',
     bloques: [
       {
+        titulo: 'Usar en el consultorio',
+        pasos: [
+          'Abra la página de Vitalis Pifo en Chrome o Edge y elija "Consultorio" › "Configurar consultorio".',
+          'Cree el administrador (usuario y contraseña). Luego cree los usuarios del consultorio en Ajustes › Usuarios y roles.',
+          'Cree o active una campaña y registre pacientes y atenciones igual que en el celular.',
+          'Cada vez que vuelva, entre con su usuario y contraseña: los datos siguen guardados en ese computador.',
+        ],
+        puntos: [
+          'Los datos se guardan cifrados en ese navegador; sin una contraseña válida no se pueden leer. La franja verde muestra la hora del último guardado.',
+          'Use siempre el mismo navegador y no borre sus datos de navegación: si se borran, el consultorio queda vacío. Haga respaldos con frecuencia (Ajustes › Respaldos).',
+          'Para juntar los datos de los celulares en el consultorio: Ajustes › Respaldos › "Consolidar varios respaldos".',
+          'Abra la app en una sola pestaña a la vez.',
+        ],
+      },
+      {
+        titulo: 'Revisar datos de los celulares (sin guardar nada)',
         pasos: [
           'En cada celular: Ajustes › Respaldos cifrados › "Crear respaldo" y luego "Compartir" para pasar el archivo .vpbak a la computadora.',
           'En la computadora abra la página de Vitalis Pifo (escritorio) en Chrome o Edge.',

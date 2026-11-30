@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Flag, Footprints, History, Navigation, Pause, Play, Satellite, Square, Stethoscope, TriangleAlert } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useAccion, useConectividad, useDuracionActiva, useReloj } from '../../../components/hooks';
 import { MapaRecorrido } from '../../../components/MapaRecorrido';
 import { Aviso, Boton, DatoFila, Fila, Insignia, Pantalla, Segmentado, Tarjeta, avisar, confirmar } from '../../../components/ui';
@@ -37,7 +37,8 @@ export default function Recorrido() {
   const [eventos, setEventos] = useState<RutaEvento[]>([]);
   // Refresco periódico: las marcas de atención llegan desde otra pantalla.
   const tick = useReloj(ruta?.estado === 'EN_CURSO', 20_000);
-  const capturar = puede(actor.rol, 'ruta.capturar');
+  // Desde el computador solo se consultan recorridos (la captura es del celular).
+  const capturar = puede(actor.rol, 'ruta.capturar') && Platform.OS !== 'web';
 
   useEffect(() => {
     if (!ruta) return; // sin ruta la pantalla no muestra puntos

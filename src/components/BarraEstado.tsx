@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatearDistancia, formatearDuracion } from '../domain/stats';
 import { gpsStore } from '../services/gpsIngesta';
 import { actualizacionStore, ofrecerDescarga } from '../state/actualizacion';
-import { ES_ESCRITORIO } from '../state/escritorio';
+import { ES_ESCRITORIO, escritorioStore } from '../state/escritorio';
+import { hora } from '../domain/time';
 import { appStore, sesionStore } from '../state/app';
 import { puede } from '../security/permissions';
 import { useStore } from '../state/store';
@@ -23,6 +24,7 @@ export function BarraEstado() {
   const ruta = gps.ruta;
   const act = useStore(actualizacionStore);
   const sesion = useStore(sesionStore);
+  const esc = useStore(escritorioStore);
   return (
     <View>
       {act.progreso != null ? (
@@ -45,15 +47,25 @@ export function BarraEstado() {
           </Text>
         </Pressable>
       ) : null}
-      {ES_ESCRITORIO && sesion.usuario ? (
+      {ES_ESCRITORIO && sesion.usuario && esc.modo === 'CONSOLIDACION' ? (
         <View style={[estilos.banda, { backgroundColor: colores.infoSuave }]}>
           <Monitor size={14} color={colores.info} />
           <Text style={[estilos.texto, { color: colores.info }]} numberOfLines={1}>
-            Escritorio · datos solo en la memoria de este navegador (se borran al cerrar)
+            Revisión de celulares · datos solo en la memoria de este navegador (se borran al cerrar)
           </Text>
         </View>
       ) : null}
-      {app.ajustes.modo_datos === 'SINTETICO' && !ES_ESCRITORIO ? (
+      {ES_ESCRITORIO && sesion.usuario && esc.modo === 'CONSULTORIO' ? (
+        <View style={[estilos.banda, { backgroundColor: esc.errorGuardado ? colores.peligroSuave : colores.exitoSuave }]}>
+          <Monitor size={14} color={esc.errorGuardado ? colores.peligro : colores.exito} />
+          <Text style={[estilos.texto, { color: esc.errorGuardado ? colores.peligro : colores.exito }]} numberOfLines={1}>
+            {esc.errorGuardado
+              ? `Consultorio · no se pudo guardar: ${esc.errorGuardado}`
+              : `Consultorio · datos cifrados en este computador${esc.ultimoGuardado ? ` · guardado ${hora(esc.ultimoGuardado)}` : ''}`}
+          </Text>
+        </View>
+      ) : null}
+      {app.ajustes.modo_datos === 'SINTETICO' && esc.modo !== 'CONSOLIDACION' ? (
         <Pressable
           onPress={() => (puede(sesion.usuario?.rol, 'seguridad.gestionar') ? router.push('/pasar-a-real') : undefined)}
           disabled={!puede(sesion.usuario?.rol, 'seguridad.gestionar')}

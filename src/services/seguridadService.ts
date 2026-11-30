@@ -29,7 +29,7 @@ export async function chequeos(db: Db, entorno: EntornoSeguridad): Promise<Chequ
   const inact = Number(a.inactividad_min);
   const verif = Number(a.respaldo_verificado_at);
   return [
-    { id: 'cifrado', titulo: 'Base de datos cifrada (SQLCipher)', ok: entorno.sqlcipher, detalle: entorno.sqlcipher ? `SQLCipher ${entorno.cipherVersion}` : 'El binario no incluye SQLCipher (p. ej. Expo Go). Use la compilación nativa.' },
+    { id: 'cifrado', titulo: 'Base de datos cifrada', ok: entorno.sqlcipher, detalle: entorno.sqlcipher ? (entorno.cipherVersion?.startsWith('AES') ? entorno.cipherVersion : `SQLCipher ${entorno.cipherVersion}`) : 'El binario no incluye SQLCipher (p. ej. Expo Go). Use la compilación nativa.' },
     { id: 'clave', titulo: 'Clave de cifrado en almacén seguro', ok: entorno.claveEnAlmacenSeguro, detalle: entorno.claveEnAlmacenSeguro ? 'Android Keystore / iOS Keychain' : 'No se encontró la clave en SecureStore' },
     { id: 'auth', titulo: 'Autenticación local con administrador', ok: admins >= 1, detalle: `${admins} administrador(es) activo(s)` },
     { id: 'inactividad', titulo: 'Bloqueo por inactividad ≤ 10 min', ok: inact > 0 && inact <= 10, detalle: `${a.inactividad_min} min` },

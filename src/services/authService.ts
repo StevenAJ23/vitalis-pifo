@@ -7,6 +7,7 @@ import { exigir } from '../security/permissions';
 import { ITERACIONES_CREDENCIAL, iteracionesDe, protegerCredencial, validarPoliticaClave, verificarCredencial } from '../security/passwords';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { aHex, igualesTiempoConstante, utf8 } from '../security/encoding';
+import { registrarCredencialBoveda } from '../platform/boveda';
 import { ErrorNegocio, type Actor } from './contexto';
 
 export const MAX_INTENTOS = 5;
@@ -38,6 +39,7 @@ export async function crearAdminInicial(db: Db, d: { nombre: string; usuario: st
     await repo.insertar(tx, { id, usuario: d.usuario, nombre: d.nombre, rol: 'ADMIN', codigo_operador: 'OP-01', credencial, debe_cambiar_clave: false, ts: now() });
     await auditar(tx, { usuarioId: id, entidad: 'usuarios', entidadId: id, accion: 'CREAR', detalle: 'Administrador inicial' });
   });
+  await registrarCredencialBoveda(id, d.usuario, d.clave);
   return (await repo.porId(db, id))!;
 }
 
@@ -107,10 +109,17 @@ export async function cambiarClave(db: Db, actor: Actor, actual: string, nueva: 
     throw new ErrorNegocio('La contraseña actual no es correcta.');
   }
   const cred = await protegerCredencial(nueva);
-  await db.transaction(async (tx) => {
-    await repo.fijarCredencial(tx, actor.id, cred, false, now());
-    await auditar(tx, { usuarioId: actor.id, entidad: 'usuarios', entidadId: actor.id, accion: 'CAMBIO_CLAVE' });
-  });
+  const nombreUsuario = (await repo.porId(db, actor.id))?.usuario ?? '';
+  await registrarCredencialBoveda(actor.id, nombreUsuario, nueva);
+  try {
+    await db.transaction(async (tx) => {
+      await repo.fijarCredencial(tx, actor.id, cred, false, now());
+      await auditar(tx, { usuarioId: actor.id, entidad: 'usuarios', entidadId: actor.id, accion: 'CAMBIO_CLAVE' });
+    });
+  } catch (e) {
+    await registrarCredencialBoveda(actor.id, nombreUsuario, actual); // revertir la envoltura
+    throw e;
+  }
 }
 
 export async function crearUsuario(
@@ -129,6 +138,7 @@ export async function crearUsuario(
     await repo.insertar(tx, { id, usuario: d.usuario, nombre: d.nombre, rol: d.rol, codigo_operador: codigo, credencial: cred, debe_cambiar_clave: true, ts: now() });
     await auditar(tx, { usuarioId: actor.id, entidad: 'usuarios', entidadId: id, accion: 'CREAR', detalle: `rol ${d.rol}` });
   });
+  await registrarCredencialBoveda(id, d.usuario, d.clave);
   return id;
 }
 
@@ -155,6 +165,8 @@ export async function restablecerClave(db: Db, actor: Actor, id: string, tempora
     await repo.fijarCredencial(tx, id, cred, true, now());
     await auditar(tx, { usuarioId: actor.id, entidad: 'usuarios', entidadId: id, accion: 'CAMBIO_CLAVE', detalle: 'restablecida por administrador' });
   });
+  const u = await repo.porId(db, id);
+  if (u) await registrarCredencialBoveda(id, u.usuario, temporal);
 }
 
 /* ------------------------- Inicio de sesión biométrico ------------------------- */

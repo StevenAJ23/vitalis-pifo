@@ -4,13 +4,15 @@ import type { LucideIcon } from 'lucide-react-native';
 import { BookOpen, ChevronRight, Database, Smartphone, Download, FileText, Flag, KeyRound, LogOut, Navigation, ScrollText, Settings, ShieldCheck, Users } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAccion } from '../../../components/hooks';
-import { Boton, Insignia, Interruptor, Pantalla, Seccion, Tarjeta, avisar, confirmar } from '../../../components/ui';
+import { Boton, Insignia, Interruptor, Pantalla, Seccion, Tarjeta, avisar, confirmar, notificar } from '../../../components/ui';
 import { buscarActualizacion } from '../../../services/actualizaciones';
 import * as biometria from '../../../security/biometria';
 import { activarBiometria, desactivarBiometria } from '../../../services/authService';
 import { useEffect, useState } from 'react';
 import { actualizacionStore, ofrecerDescarga } from '../../../state/actualizacion';
-import { ES_ESCRITORIO, terminarSesionEscritorio } from '../../../state/escritorio';
+import { borrarConsultorio, cerrarConsultorio, ES_ESCRITORIO, escritorioStore, guardarAhora, terminarSesionEscritorio } from '../../../state/escritorio';
+import { useStore } from '../../../state/store';
+import { fechaHora } from '../../../domain/time';
 import { mensajeAccesoRapido, mensajeError } from '../../../services/contexto';
 import { VERSION_ESQUEMA } from '../../../db/migrations';
 import { auditar } from '../../../repositories/auditoria';
@@ -37,6 +39,7 @@ export default function Ajustes() {
   const db = useDb();
   const app = useApp();
   const p = (x: Permiso) => puede(actor.rol, x);
+  const esc = useStore(escritorioStore);
   const { ocupado, ejecutar } = useAccion();
   const bio = usuarioBiometrico(app.ajustes);
   const [bioDisp, setBioDisp] = useState<biometria.DisponibilidadBiometria | null>(null);
@@ -85,11 +88,15 @@ export default function Ajustes() {
       : '¿Desea cerrar la sesión?';
     if (!(await confirmar('Cerrar sesión', msg, { textoOk: 'Cerrar sesión' }))) return;
     await auditar(db, { usuarioId: actor.id, entidad: 'sesion', accion: 'LOGOUT' });
+    if (ES_ESCRITORIO) {
+      await cerrarConsultorio(); // guarda, borra la clave de la memoria y recarga
+      return;
+    }
     cerrarSesionEnStore();
   };
 
 
-  if (ES_ESCRITORIO) {
+  if (ES_ESCRITORIO && esc.modo === 'CONSOLIDACION') {
     return (
       <Pantalla>
         <Tarjeta>
@@ -147,7 +154,7 @@ export default function Ajustes() {
           <Opcion icono={Flag} titulo="Campañas" detalle={app.campanaActiva ? `Activa: ${app.campanaActiva.nombre}` : 'Sin campaña activa'} ruta="/campanas" />
           {p('ruta.capturar') ? <Opcion icono={Navigation} titulo="Configuración GPS" detalle={`Cada ${Number(app.ajustes.gps_intervalo_ms) / 1000} s / ${app.ajustes.gps_distancia_m} m · precisión ≤ ${app.ajustes.gps_precision_max_m} m`} ruta="/config/gps" /> : null}
           <Opcion icono={KeyRound} titulo="Cambiar mi contraseña" ruta="/cuenta" />
-          <View style={{ paddingHorizontal: espacio.lg }}>
+          {!ES_ESCRITORIO ? <View style={{ paddingHorizontal: espacio.lg }}>
             <Interruptor
               etiqueta={`Entrar con ${bioDisp?.nombre ?? 'huella o rostro'}`}
               descripcion={
@@ -161,7 +168,7 @@ export default function Ajustes() {
               deshabilitado={ocupado || !bioDisp?.disponible}
               onCambio={(v) => void cambiarBiometria(v)}
             />
-          </View>
+          </View> : null}
         </Tarjeta>
       </Seccion>
 
@@ -190,7 +197,32 @@ export default function Ajustes() {
         </Tarjeta>
       </Seccion>
 
-      <Seccion titulo="Actualizaciones">
+      {ES_ESCRITORIO ? (
+        <Seccion titulo="Este computador">
+          <Tarjeta>
+            <Text style={tipo.secundario}>
+              Los datos del consultorio se guardan cifrados en este navegador{esc.ultimoGuardado ? ` (último guardado ${fechaHora(esc.ultimoGuardado)})` : ''}. Si se borran los datos del navegador se pierden: haga respaldos con frecuencia.
+            </Text>
+            {esc.errorGuardado ? <Text style={[tipo.nota, { color: colores.peligro, marginTop: 4 }]}>Error al guardar: {esc.errorGuardado}</Text> : null}
+            <Boton titulo="Guardar ahora" variante="secundario" compacto estilo={{ marginTop: espacio.sm }} onPress={() => void guardarAhora().then(() => notificar('Datos guardados en este computador'))} />
+            {p('seguridad.gestionar') ? (
+              <Boton
+                titulo="Borrar los datos del consultorio de este computador"
+                variante="peligro"
+                compacto
+                estilo={{ marginTop: espacio.sm }}
+                onPress={async () => {
+                  if (!(await confirmar('Borrar datos de este computador', 'Se eliminarán TODOS los pacientes, atenciones y usuarios guardados en este navegador. Solo continúe si tiene un respaldo.', { textoOk: 'Borrar', destructivo: true }))) return;
+                  if (!(await confirmar('¿Está seguro?', 'Esta acción no se puede deshacer.', { textoOk: 'Sí, borrar todo', destructivo: true }))) return;
+                  await borrarConsultorio();
+                }}
+              />
+            ) : null}
+          </Tarjeta>
+        </Seccion>
+      ) : null}
+
+      {!ES_ESCRITORIO ? <Seccion titulo="Actualizaciones">
         <Tarjeta>
           <Text style={tipo.secundario}>Versión instalada: {Constants.expoConfig?.version ?? '—'}</Text>
           <Interruptor
@@ -201,13 +233,13 @@ export default function Ajustes() {
           />
           <Boton titulo="Buscar actualización" icono={Download} variante="secundario" cargando={ocupado} onPress={actualizar} />
         </Tarjeta>
-      </Seccion>
+      </Seccion> : null}
 
       <Boton titulo="Cerrar sesión" icono={LogOut} variante="secundario" onPress={salir} />
       <Text style={[tipo.nota, { textAlign: 'center', marginTop: espacio.lg }]}>
         Vitalis Pifo {Constants.expoConfig?.version ?? ''} · esquema v{VERSION_ESQUEMA} · dispositivo {app.ajustes.dispositivo_id.slice(0, 8)}
         {'\n'}
-        {app.cifrado.sqlcipher ? `SQLCipher ${app.cifrado.version}` : 'Sin cifrado verificado'}
+        {app.cifrado.sqlcipher ? (app.cifrado.version?.startsWith('AES') ? app.cifrado.version : `SQLCipher ${app.cifrado.version}`) : 'Sin cifrado verificado'}
       </Text>
     </Pantalla>
   );

@@ -165,7 +165,7 @@ describe('Codificación y respaldo cifrado', () => {
     const { db } = await crearDbPrueba();
     const admin = await conAdmin(db);
     const sinCifrado = { sqlcipher: false, cipherVersion: null, claveEnAlmacenSeguro: true };
-    await expect(seguridad.cambiarModo(db, admin, 'REAL', sinCifrado, { responsable: 'Dra. X', referencia: 'Oficio 1' })).rejects.toThrow(/SQLCipher/);
+    await expect(seguridad.cambiarModo(db, admin, 'REAL', sinCifrado, { responsable: 'Dra. X', referencia: 'Oficio 1' })).rejects.toThrow(/cifrada/);
     const ok = { sqlcipher: true, cipherVersion: '4.6.1', claveEnAlmacenSeguro: true };
     await expect(seguridad.cambiarModo(db, admin, 'REAL', ok, { responsable: 'Dra. X', referencia: 'Oficio 1' })).rejects.toThrow(/Respaldo/);
     await guardarAjuste(db, 'respaldo_verificado_at', String(Date.now()));
@@ -257,7 +257,7 @@ describe('Pasar a datos reales', () => {
     const { db } = await crearDbPrueba();
     const admin = await conAdmin(db);
     await guardarAjuste(db, 'respaldo_verificado_at', String(Date.now()));
-    await expect(seguridad.pasarADatosReales(db, admin, { ...ok, sqlcipher: false }, { responsable: 'Dra. X', referencia: 'Oficio 1' })).rejects.toThrow(/SQLCipher/);
+    await expect(seguridad.pasarADatosReales(db, admin, { ...ok, sqlcipher: false }, { responsable: 'Dra. X', referencia: 'Oficio 1' })).rejects.toThrow(/cifrada/);
     const campId = await campanas.crear(db, admin, { nombre: 'Campaña', sector: 'Pifo', inicio: '2026-11-15', fin: '', descripcion: '', responsable: 'Resp', estado: 'ACTIVA' });
     await rutas.iniciar(db, admin, { campanaId: campId, modo: 'A_PIE', dispositivoId: 'd' });
     await expect(seguridad.pasarADatosReales(db, admin, ok, { responsable: 'Dra. X', referencia: 'Oficio 1' })).rejects.toThrow(/recorrido/);

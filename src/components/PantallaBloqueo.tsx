@@ -9,6 +9,7 @@ import { mensajeAccesoRapido, mensajeError } from '../services/contexto';
 import { appStore, cerrarSesionEnStore, desbloquearSesion, usuarioBiometrico, useSesion } from '../state/app';
 import { colores, espacio, tipo } from '../theme';
 import { BarraEstado } from './BarraEstado';
+import { cerrarConsultorio, ES_ESCRITORIO } from '../state/escritorio';
 import { useAccion } from './hooks';
 import { Boton, Campo, Tarjeta } from './ui';
 
@@ -67,6 +68,10 @@ export function PantallaBloqueo() {
   const salir = async () => {
     const db = appStore.get().db;
     if (db && usuario) await auditar(db, { usuarioId: usuario.id, entidad: 'sesion', accion: 'LOGOUT', detalle: 'desde bloqueo' });
+    if (ES_ESCRITORIO) {
+      await cerrarConsultorio();
+      return;
+    }
     cerrarSesionEnStore();
   };
 

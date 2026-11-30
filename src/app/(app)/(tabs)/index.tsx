@@ -16,7 +16,7 @@ import { gpsStore } from '../../../services/gpsIngesta';
 import * as stats from '../../../services/statsService';
 import { useActor, useApp, useDb } from '../../../state/app';
 import { useStore } from '../../../state/store';
-import { ES_ESCRITORIO } from '../../../state/escritorio';
+import { useModoEscritorio } from '../../../state/escritorio';
 import { colores, espacio, radio, tipo, useResponsive } from '../../../theme';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -50,6 +50,7 @@ export default function Inicio() {
   const gps = useStore(gpsStore);
   const msRuta = useDuracionActiva(gps.ruta);
   const { tablet } = useResponsive();
+  const modoEsc = useModoEscritorio();
   const [{ saludo, fecha }] = useState(saludoYFecha);
   const verHistorial = puede(actor.rol, 'historial.ver');
   const { datos, error, cargando, recargar } = useCarga(async () => {
@@ -79,9 +80,9 @@ export default function Inicio() {
   return (
     <Pantalla refrescar={<RefreshControl refreshing={cargando && !!datos} onRefresh={recargar} />}>
       <View style={estilos.hero}>
-        <Text style={estilos.heroSaludo}>{ES_ESCRITORIO ? `${saludo} · Escritorio` : `${saludo}, ${actor.nombre.split(' ')[0]}`}</Text>
+        <Text style={estilos.heroSaludo}>{modoEsc === 'CONSOLIDACION' ? `${saludo} · Revisión de celulares` : `${saludo}, ${actor.nombre.split(' ')[0]}`}</Text>
         <Text style={estilos.heroFecha}>{fecha.charAt(0).toUpperCase() + fecha.slice(1)}</Text>
-        {ES_ESCRITORIO && !campanaActiva ? (
+        {modoEsc === 'CONSOLIDACION' && !campanaActiva ? (
           <View style={estilos.heroCampana}>
             <Flag size={16} color="#FFFFFF" />
             <Text style={estilos.heroCampanaNombre}>Todas las campañas importadas</Text>
@@ -108,7 +109,7 @@ export default function Inicio() {
         ) : null}
       </View>
 
-      {!campanaActiva && !ES_ESCRITORIO ? (
+      {!campanaActiva && modoEsc !== 'CONSOLIDACION' ? (
         <Tarjeta>
           <Vacio
             icono={Flag}
