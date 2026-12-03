@@ -25,7 +25,11 @@ interface Props {
   finalizado?: boolean;
 }
 
-const UA = 'VitalisPifoMobile/0.2 (+offline-first field app)';
+const UA = 'VitalisPifo/0.5 (+https://github.com/StevenAJ23/vitalis-pifo)';
+/** Servidores que bloquean apps (política de uso de OSM): se sustituyen por CARTO aunque estén guardados. */
+const BLOQUEADOS = /^https?:\/\/([abc]\.)?tile\.openstreetmap\.org\//i;
+const CARTO = 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+const SUBDOMINIOS = ['a', 'b', 'c', 'd'];
 
 /**
  * Mapa del recorrido sin SDKs propietarios ni claves de API:
@@ -94,6 +98,7 @@ export function MapaRecorrido({ segmentos, paradas = [], actual, alto = 320, seg
     return { x: w.x - origen.x, y: w.y - origen.y };
   };
 
+  const urlTeselas = BLOQUEADOS.test(teselas.url) ? CARTO : teselas.url;
   const mostrarTeselas = teselas.habilitadas && teselas.enLinea && !esquema && fallos < 4;
   const imgs: { clave: string; uri: string; left: number; top: number }[] = [];
   if (mostrarTeselas) {
@@ -106,7 +111,9 @@ export function MapaRecorrido({ segmentos, paradas = [], actual, alto = 320, seg
         const wx = ((tx % n) + n) % n;
         imgs.push({
           clave: `${z}/${wx}/${ty}`,
-          uri: teselas.url.replace('{z}', String(z)).replace('{x}', String(wx)).replace('{y}', String(ty)),
+          uri: urlTeselas
+            .replace(/^https:\/\/a\.basemaps\.cartocdn\.com/,`https://${SUBDOMINIOS[(wx + ty) % SUBDOMINIOS.length]}.basemaps.cartocdn.com`)
+            .replace('{z}', String(z)).replace('{x}', String(wx)).replace('{y}', String(ty)),
           left: tx * TAM_TESELA - origen.x,
           top: ty * TAM_TESELA - origen.y,
         });
@@ -214,7 +221,7 @@ export function MapaRecorrido({ segmentos, paradas = [], actual, alto = 320, seg
       <View style={estilos.leyenda} pointerEvents="none">
         <Text style={estilos.leyendaTexto}>
           {mostrarTeselas
-            ? '© OpenStreetMap contributors'
+            ? (urlTeselas.includes('cartocdn') ? '© OpenStreetMap contributors © CARTO' : '© OpenStreetMap contributors')
             : teselas.habilitadas && (fallos >= 4 || !teselas.enLinea)
               ? 'Mapa base no disponible · trazado esquemático'
               : 'Trazado esquemático · escala aproximada'}
