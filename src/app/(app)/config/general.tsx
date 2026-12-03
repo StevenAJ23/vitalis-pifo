@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
+import { MAPAS_BASE } from '../../../components/MapaRecorrido';
 import { useAccion } from '../../../components/hooks';
 import { Aviso, Boton, Campo, Interruptor, Pantalla, Seccion, Tarjeta, avisar, confirmar, notificar } from '../../../components/ui';
 import { exigir } from '../../../security/permissions';
@@ -100,6 +101,21 @@ export default function ConfigGeneral() {
               guardar('mapa_teselas', v ? '1' : '0');
             }}
           />
+          <Text style={[tipo.etiqueta, { marginBottom: 6 }]}>Tipo de mapa base</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: espacio.md }}>
+            {Object.values(MAPAS_BASE).map((m) => (
+              <Boton
+                key={m.url}
+                titulo={m.nombre}
+                compacto
+                variante={url === m.url ? 'primario' : 'secundario'}
+                onPress={() => {
+                  setUrl(m.url);
+                  guardar('mapa_url', m.url, `Mapa base: ${m.nombre}`);
+                }}
+              />
+            ))}
+          </View>
           <Campo etiqueta="Plantilla de URL (XYZ)" value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} error={urlValida ? undefined : 'Debe ser https y contener {z}, {x} y {y}'} />
           <Boton titulo="Guardar URL" compacto variante="secundario" deshabilitado={!urlValida} onPress={() => guardar('mapa_url', url)} />
         </Seccion>

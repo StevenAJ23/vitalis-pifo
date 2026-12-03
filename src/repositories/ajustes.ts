@@ -15,8 +15,8 @@ export const AJUSTES_DEFECTO = {
   gps_modo: CONFIG_GPS_DEFECTO.modo as string,
   gps_pausa_senal_s: String(CONFIG_GPS_DEFECTO.pausaSenalMaxS),
   mapa_teselas: '0',
-  // CARTO Voyager (datos de OpenStreetMap). Los servidores tile.openstreetmap.org bloquean apps (error 403).
-  mapa_url: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+  // Esri World Street Map (sin clave). OSM bloquea apps (403) y CARTO ahora exige API key.
+  mapa_url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
   aviso_version: '1.0',
   retencion_gps_dias: '90',
   respaldo_verificado_at: '',

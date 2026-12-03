@@ -26,10 +26,22 @@ interface Props {
 }
 
 const UA = 'VitalisPifo/0.5 (+https://github.com/StevenAJ23/vitalis-pifo)';
-/** Servidores que bloquean apps (política de uso de OSM): se sustituyen por CARTO aunque estén guardados. */
-const BLOQUEADOS = /^https?:\/\/([abc]\.)?tile\.openstreetmap\.org\//i;
-const CARTO = 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
-const SUBDOMINIOS = ['a', 'b', 'c', 'd'];
+/**
+ * Proveedores que ya no sirven a esta app aunque estén guardados en Preferencias:
+ * tile.openstreetmap.org bloquea apps (imagen "Access blocked") y CARTO exige API key ("API KEY REQUIRED").
+ * Ambos responden HTTP 200 con una imagen de aviso, así que se reemplazan por Esri (sin clave).
+ */
+const BLOQUEADOS = /^https?:\/\/(([abc]\.)?tile\.openstreetmap\.org|[a-d]\.basemaps\.cartocdn\.com)\//i;
+export const MAPAS_BASE = {
+  calles: { nombre: 'Calles', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}' },
+  satelite: { nombre: 'Satélite', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' },
+  topografico: { nombre: 'Topográfico', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}' },
+} as const;
+
+function atribucion(url: string): string {
+  if (url.includes('arcgisonline')) return 'Mapa © Esri, HERE, Garmin, USGS · © OpenStreetMap contributors';
+  return '© OpenStreetMap contributors';
+}
 
 /**
  * Mapa del recorrido sin SDKs propietarios ni claves de API:
@@ -98,7 +110,7 @@ export function MapaRecorrido({ segmentos, paradas = [], actual, alto = 320, seg
     return { x: w.x - origen.x, y: w.y - origen.y };
   };
 
-  const urlTeselas = BLOQUEADOS.test(teselas.url) ? CARTO : teselas.url;
+  const urlTeselas = BLOQUEADOS.test(teselas.url) ? MAPAS_BASE.calles.url : teselas.url;
   const mostrarTeselas = teselas.habilitadas && teselas.enLinea && !esquema && fallos < 4;
   const imgs: { clave: string; uri: string; left: number; top: number }[] = [];
   if (mostrarTeselas) {
@@ -112,7 +124,6 @@ export function MapaRecorrido({ segmentos, paradas = [], actual, alto = 320, seg
         imgs.push({
           clave: `${z}/${wx}/${ty}`,
           uri: urlTeselas
-            .replace(/^https:\/\/a\.basemaps\.cartocdn\.com/,`https://${SUBDOMINIOS[(wx + ty) % SUBDOMINIOS.length]}.basemaps.cartocdn.com`)
             .replace('{z}', String(z)).replace('{x}', String(wx)).replace('{y}', String(ty)),
           left: tx * TAM_TESELA - origen.x,
           top: ty * TAM_TESELA - origen.y,
@@ -221,7 +232,7 @@ export function MapaRecorrido({ segmentos, paradas = [], actual, alto = 320, seg
       <View style={estilos.leyenda} pointerEvents="none">
         <Text style={estilos.leyendaTexto}>
           {mostrarTeselas
-            ? (urlTeselas.includes('cartocdn') ? '© OpenStreetMap contributors © CARTO' : '© OpenStreetMap contributors')
+            ? atribucion(urlTeselas)
             : teselas.habilitadas && (fallos >= 4 || !teselas.enLinea)
               ? 'Mapa base no disponible · trazado esquemático'
               : 'Trazado esquemático · escala aproximada'}
