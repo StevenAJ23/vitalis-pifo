@@ -382,8 +382,9 @@ export function ErrorVista({ mensaje, reintentar }: { mensaje: string; reintenta
 export function DatoFila({ etiqueta, valor, tono }: { etiqueta: string; valor: string; tono?: 'aviso' | 'peligro' }) {
   return (
     <View style={estilos.datoFila}>
-      <Text style={[tipo.secundario, { flex: 1 }]}>{etiqueta}</Text>
-      <Text style={[tipo.cuerpo, { fontWeight: '600', flexShrink: 1, textAlign: 'right' }, tono ? { color: TONOS[tono].texto } : null]}>{valor}</Text>
+      {/* La etiqueta conserva un ancho mínimo: con valores largos (p. ej. eventos del recorrido) se partía letra por letra. */}
+      <Text style={[tipo.secundario, { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 88 }]}>{etiqueta}</Text>
+      <Text style={[tipo.cuerpo, { fontWeight: '600', flexShrink: 1, maxWidth: '65%', textAlign: 'right' }, tono ? { color: TONOS[tono].texto } : null]}>{valor}</Text>
     </View>
   );
 }

@@ -52,7 +52,7 @@ export function detectarPermanencias(
   cfg: ConfigPermanencia = CONFIG_PERMANENCIA,
 ): Permanencia[] {
   const ps = [...puntos].sort((a, b) => a.fechaMs - b.fechaMs);
-  const out: Permanencia[] = [];
+  const candidatas: Omit<Permanencia, 'atenciones' | 'tipo'>[] = [];
   let i = 0;
   while (i < ps.length) {
     let lat = ps[i].lat;
@@ -68,15 +68,35 @@ export function detectarPermanencias(
     const ini = ps[i].fechaMs;
     const fin = ps[j - 1].fechaMs;
     const dur = fin - ini;
-    const atenciones = contarEn(atencionesMs, ini, fin, cfg.margenAtencionMs);
-    const esBrigada = atenciones > 0 && dur >= cfg.minBrigadaMs;
-    if (esBrigada || dur >= cfg.minDuracionMs) {
-      out.push({ inicioMs: ini, finMs: fin, duracionMs: dur, lat, lon, puntos: n, atenciones, tipo: esBrigada ? 'BRIGADA' : 'PARADA' });
+    const posibleBrigada = contarEn(atencionesMs, ini, fin, cfg.margenAtencionMs) > 0 && dur >= cfg.minBrigadaMs;
+    if (posibleBrigada || dur >= cfg.minDuracionMs) {
+      candidatas.push({ inicioMs: ini, finMs: fin, duracionMs: dur, lat, lon, puntos: n });
       i = j;
     } else {
       i++;
     }
   }
+  // Cada atención se asigna a UNA sola permanencia: la que la contiene o, si cae en el margen de dos
+  // permanencias contiguas, la más cercana en el tiempo (antes se contaba en ambas).
+  const conteo = candidatas.map(() => 0);
+  for (const t of atencionesMs) {
+    let mejor = -1;
+    let mejorDist = Infinity;
+    candidatas.forEach((c, k) => {
+      const d = t < c.inicioMs ? c.inicioMs - t : t > c.finMs ? t - c.finMs : 0;
+      if (d <= cfg.margenAtencionMs && d < mejorDist) {
+        mejor = k;
+        mejorDist = d;
+      }
+    });
+    if (mejor >= 0) conteo[mejor]++;
+  }
+  const out: Permanencia[] = [];
+  candidatas.forEach((c, k) => {
+    const atenciones = conteo[k];
+    if (atenciones > 0 && c.duracionMs >= cfg.minBrigadaMs) out.push({ ...c, atenciones, tipo: 'BRIGADA' });
+    else if (c.duracionMs >= cfg.minDuracionMs) out.push({ ...c, atenciones: 0, tipo: 'PARADA' });
+  });
   return out;
 }
 

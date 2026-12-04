@@ -139,6 +139,17 @@ describe('Actividad automática: brigada vs desplazamiento (sin marcar paradas)'
     expect(estadoActual(pts.slice(0, 5), [], 40_000)).toBe('MOVIMIENTO');
   });
 
+  it('una atención entre dos puntos de brigada contiguos se cuenta una sola vez', () => {
+    const pts = [
+      ...Array.from({ length: 6 }, (_, i) => ({ ...lec(0, i * 60_000), segmento: 0 })), // brigada A: 0–5 min
+      ...Array.from({ length: 5 }, (_, i) => ({ ...lec(100, 316_000 + i * 60_000), segmento: 0 })), // brigada B: 16 s después, a 100 m
+    ];
+    const p = detectarPermanencias(pts, [60_000, 305_000, 400_000]);
+    expect(p.map((x) => x.tipo)).toEqual(['BRIGADA', 'BRIGADA']);
+    expect(p.map((x) => x.atenciones)).toEqual([2, 1]);
+    expect(p.reduce((a, x) => a + x.atenciones, 0)).toBe(3);
+  });
+
   it('guardar una atención durante el recorrido deja solo una marca de hora en la ruta (sin paciente)', async () => {
     const { db } = await crearDbPrueba();
     const admin = await conAdmin(db);

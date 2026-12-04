@@ -1,6 +1,6 @@
 {
   "name": "vitalis-pifo-mobile",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "main": "index.js",
   "dependencies": {
     "@hookform/resolvers": "^7.0.6",
